@@ -13,7 +13,7 @@ echo "[lint] Validating PlantUML syntax (.puml)..."
 shopt -s nullglob
 puml_files=(docs/architecture/*.puml)
 if [ ${#puml_files[@]} -gt 0 ]; then
-  java -jar .tools/plantuml.jar -syntax "${puml_files[@]}"
+  java -Djava.awt.headless=true -jar .tools/plantuml.jar -checkonly "${puml_files[@]}" < /dev/null
 fi
 
 cml_files=(docs/architecture/*.cml)
