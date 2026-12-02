@@ -38,7 +38,7 @@
 
 На диаграмме системного контекста проектируемая **WMS** представлена как единый «чёрный ящик», взаимодействующий с персоналом склада и внешними системами.
 
-![C4 System Context](evidence/context_diagram.png)
+![C4 System Context](evidence/C4_Context_WMS.png)
 
 * Исходный код диаграммы: [`docs/architecture/context_diagram.puml`](docs/architecture/context_diagram.puml)[cite: 1, 10]
 
