@@ -6,8 +6,8 @@ mkdir -p evidence
 shopt -s nullglob
 puml_files=(docs/architecture/*.puml)
 if [ ${#puml_files[@]} -gt 0 ]; then
-  java -Djava.awt.headless=true -jar .tools/plantuml.jar -tpng -o "../../evidence" "${puml_files[@]}" < /dev/null
-  java -Djava.awt.headless=true -jar .tools/plantuml.jar -tsvg -o "../../evidence" "${puml_files[@]}" < /dev/null
+  java -Djava.awt.headless=true -Dplantuml.include.path="$(pwd)" -jar .tools/plantuml.jar -tpng -o "$(pwd)/evidence" "${puml_files[@]}"
+  java -Djava.awt.headless=true -Dplantuml.include.path="$(pwd)" -jar .tools/plantuml.jar -tsvg -o "$(pwd)/evidence" "${puml_files[@]}"
 else
   echo "[build] No .puml files found yet in docs/architecture/"
 fi
