@@ -125,3 +125,16 @@
 * **Ключевые бизнес-инварианты:**
   * Внешняя модель ERP не проникает напрямую в таблицы и сущности `InventoryMovementContext`.
   * Недоступность внешней ERP не блокирует приём операций от ТСД и внутренние перемещения на складе.
+
+  ---
+
+## 4. Карта ограниченных контекстов (Context Map)
+
+Карта контекстов описана в формате Architecture-as-Code на языке Context Mapper DSL ([`docs/architecture/wms_context_map.cml`](docs/architecture/wms_context_map.cml)) и визуализирована в PlantUML ([`docs/architecture/context_map.puml`](docs/architecture/context_map.puml)):
+
+![WMS Context Map](evidence/WMS_Context_Map.png)
+
+### Паттерны взаимодействия между контекстами
+* **`InventoryMovementContext [U, OHS, PL] -> [D] TsdSyncContext`** — ядро учёта и прослеживаемости выступает поставщиком (`Upstream`) с открытым контрактом (`Open Host Service`) и опубликованным языком схем (`Published Language`), а сервис синхронизации ТСД (`Downstream`) обращается к нему при проведении операций.
+* **`WarehouseTaskContext [P] <-> [P] TsdSyncContext`** — тесное двустороннее сотрудничество (`Partnership`): диспетчерский контур формирует задания, а ТСД возвращает их пошаговое выполнение.
+* **`InventoryMovementContext [U, OHS, PL] -> [D, ACL] ErpIntegrationContext`** — интеграционный сервис ERP защищён антикоррупционным слоем (`Anti-Corruption Layer`), который изолирует внутреннюю модель прослеживаемости WMS от форматов внешних ERP-систем.

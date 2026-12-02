@@ -1,0 +1,22 @@
+@startuml WMS_Context_Map
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+
+title Карта ограниченных контекстов (Context Map — TO_BE) — WMS
+
+package "WmsSystemMap (SYSTEM_LANDSCAPE)" {
+  component "**InventoryMovementContext**\n[CORE_DOMAIN]\nУчёт перемещений и прослеживаемость" as IMC #E8F4FD
+  component "**TsdSyncContext**\n[CORE_DOMAIN]\nОфлайн-работа и синхронизация ТСД" as TSC #E8F4FD
+  component "**WarehouseTaskContext**\n[SUPPORTING_DOMAIN]\nУправление заданиями и отгрузками" as WTC #F5F5F5
+  component "**ErpIntegrationContext**\n[SUPPORTING_DOMAIN]\nИнтеграция с внешней ERP" as EIC #F5F5F5
+}
+
+IMC -down-> TSC : **[U, OHS, PL] -> [D]**\nREST/OpenAPI + Events (StockMoved)
+TSC <-right-> WTC : **[P] <-> [P] (Partnership)**\nЗадания на ТСД и статусы выполнения
+IMC -down-> WTC : **[U, OHS, PL] -> [D]**\nПроверка и резерв остатков
+IMC -down-> EIC : **[U, OHS, PL] -> [D, ACL]**\nСобытия движений через Anti-Corruption Layer
+EIC -left-> WTC : **[U, ACL] -> [D]**\nИмпорт накладных и заказов ERP
+
+@enduml

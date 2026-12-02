@@ -1,0 +1,40 @@
+ContextMap WmsSystemMap {
+    type SYSTEM_LANDSCAPE
+    state TO_BE
+
+    contains InventoryMovementContext
+    contains TsdSyncContext
+    contains ErpIntegrationContext
+    contains WarehouseTaskContext
+
+    /* TsdSyncContext (Consumer) синхронно и асинхронно передаёт операции в InventoryMovementContext (Provider) */
+    InventoryMovementContext [U, OHS, PL] -> [D] TsdSyncContext
+
+    /* WarehouseTaskContext координирует задания и резервирование с ядром учёта и синхронизацией ТСД */
+    WarehouseTaskContext [P] <-> [P] TsdSyncContext
+    InventoryMovementContext [U, OHS, PL] -> [D] WarehouseTaskContext
+
+    /* Внешний обмен с ERP изолирован через Anti-Corruption Layer (ACL) */
+    InventoryMovementContext [U, OHS, PL] -> [D, ACL] ErpIntegrationContext
+    ErpIntegrationContext [U, ACL] -> [D] WarehouseTaskContext
+}
+
+BoundedContext InventoryMovementContext implements InventoryTraceabilitySubdomain {
+    type = CORE_DOMAIN
+    domainVisionStatement = "Точная прослеживаемость перемещений товаров, партий, серийных номеров и остатков по ячейкам"
+}
+
+BoundedContext TsdSyncContext implements MobileTerminalSyncSubdomain {
+    type = CORE_DOMAIN
+    domainVisionStatement = "Непрерывная работа терминалов сбора данных при потере связи и идемпотентная синхронизация"
+}
+
+BoundedContext ErpIntegrationContext implements ExternalErpIntegrationSubdomain {
+    type = SUPPORTING_DOMAIN
+    domainVisionStatement = "Асинхронный обмен документами и статусами с внешними ERP-системами через ACL"
+}
+
+BoundedContext WarehouseTaskContext implements WarehouseOperationsSubdomain {
+    type = SUPPORTING_DOMAIN
+    domainVisionStatement = "Управление заданиями на приёмку, размещение, комплектацию и отгрузку"
+}
