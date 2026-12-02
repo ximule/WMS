@@ -1,0 +1,59 @@
+@startuml C4_Container_WMS
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle rectangle
+skinparam database {
+  BackgroundColor #EEF6FC
+  BorderColor #2B6CB0
+}
+
+title Диаграмма контейнеров (C4 Level 2) — Система управления складом и логистикой (WMS)
+
+actor "Кладовщик / Оператор ТСД" as Worker
+actor "Диспетчер / Начальник смены" as Manager
+rectangle "Терминалы сбора данных (ТСД)\n[Внешний клиент с офлайн-буфером]" as TsdExt #F0F0F0
+rectangle "Внешняя ERP-система\n[Внешняя система]" as ErpExt #F0F0F0
+
+package "Система управления складом (WMS) [System Boundary]" {
+
+  component "**API Gateway**\n[Spring Cloud Gateway]\nМаршрутизация и Rate Limiting" as Gateway #DCEEFB
+  database "Redis\n[Rate Limit / Cache]\nСчётчики квот Token Bucket" as RedisDb
+
+  package "TsdSyncContext" {
+    component "**TSD Sync Service**\n[Kotlin / Spring Boot]\nПриём операций, офлайн-пакетов и идемпотентность" as TsdSvc #DCEEFB
+    database "TSD Sync DB\n[PostgreSQL]\nОфлайн-пакеты и статусы синхронизации" as TsdDb
+  }
+
+  package "InventoryMovementContext" {
+    component "**Inventory Movement Service**\n[Python / FastAPI]\nЖурнал перемещений, партии/ячейки и остатки" as InvSvc #DCEEFB
+    database "Inventory DB\n[PostgreSQL]\nПроводки движений и остатки по ячейкам" as InvDb
+  }
+
+  package "ErpIntegrationContext" {
+    component "**ERP Integration Service**\n[Service / Worker]\nACL-адаптер и обмен документами с ERP" as ErpSvc #DCEEFB
+    database "ERP Outbox/Inbox DB\n[PostgreSQL]\nОчередь документов и статусы доставки" as ErpDb
+  }
+
+  queue "Message Broker\n[Event Bus]\nДоменные события (StockMoved, TsdBatchReceived)" as Broker #FFF4E5
+}
+
+Worker --> TsdExt : Сканирование ШК / операций
+Manager --> Gateway : Управление и мониторинг [HTTPS / JSON]
+TsdExt --> Gateway : Отправка операций / пакетов [HTTPS / REST JSON]
+
+Gateway --> TsdSvc : Маршрутизация /api/tsd/** [HTTP / JSON]
+Gateway --> InvSvc : Маршрутизация /api/inventory/** [HTTP / JSON]
+Gateway <--> RedisDb : Проверка лимитов [TCP]
+
+TsdSvc --> InvSvc : Фиксация перемещения и остатков [HTTP / REST JSON]
+TsdSvc --> TsdDb : Чтение/запись [TCP / SQL]
+
+InvSvc --> InvDb : Чтение/запись [TCP / SQL]
+InvSvc --> Broker : Публикация событий движения [Async Events]
+
+Broker --> ErpSvc : Подписка на события движений [Async Events]
+ErpSvc --> ErpDb : Чтение/запись [TCP / SQL]
+ErpSvc <--> ErpExt : Обмен накладными, заказами и актами [HTTPS / REST / Async]
+
+@enduml
